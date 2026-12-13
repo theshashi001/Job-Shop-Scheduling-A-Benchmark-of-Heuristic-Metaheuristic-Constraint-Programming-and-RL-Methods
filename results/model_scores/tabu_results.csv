@@ -1,0 +1,14 @@
+instance,n_jobs,n_machines,method,makespan,lower_bound,gap_pct,time_sec
+ft06,6,6,Tabu Search,120,47,155.32,0.378
+ft10,10,10,Tabu Search,2308,655,252.37,1.005
+ft20,20,5,Tabu Search,2016,1119,80.16,1.053
+la01,10,5,Tabu Search,1429,666,114.56,0.546
+la02,10,5,Tabu Search,1352,635,112.91,0.535
+la03,10,5,Tabu Search,1170,588,98.98,0.538
+la04,10,5,Tabu Search,1342,537,149.91,0.543
+la05,10,5,Tabu Search,1279,593,115.68,0.538
+ta01,15,15,Tabu Search,6836,977,599.69,2.169
+ta02,15,15,Tabu Search,7009,942,644.06,2.234
+ta03,15,15,Tabu Search,7003,921,660.37,2.289
+ta04,15,15,Tabu Search,7053,911,674.2,2.206
+ta05,15,15,Tabu Search,6820,940,625.53,2.235

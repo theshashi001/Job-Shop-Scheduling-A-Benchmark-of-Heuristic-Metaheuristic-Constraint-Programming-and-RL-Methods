@@ -1,0 +1,6 @@
+instance,n_jobs,n_machines,method,makespan,lower_bound,gap_pct,avg_dynamic_jobs,time_sec
+ft06,6,6,Dynamic PPO,134,47,185.11,0.7,51.31
+ft10,10,10,Dynamic PPO,3284,655,401.37,0.7,58.7
+la01,10,5,Dynamic PPO,2035,666,205.56,1.2,58.05
+la02,10,5,Dynamic PPO,1668,635,162.68,0.9,72.1
+la03,10,5,Dynamic PPO,1688,588,187.07,0.6,73.29

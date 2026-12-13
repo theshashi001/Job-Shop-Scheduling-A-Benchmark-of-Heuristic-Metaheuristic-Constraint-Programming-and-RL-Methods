@@ -1,0 +1,6 @@
+instance,n_jobs,n_machines,method,best_makespan,best_energy,pareto_size,neh_makespan,neh_energy,gap_pct,time_sec
+ft06,6,6,NSGA-II,123,359.3,30,120,353.9,161.7,0.55
+ft10,10,10,NSGA-II,2433,10875.3,30,2481,11019.3,271.45,1.41
+la01,10,5,NSGA-II,1497,4239.8,30,1498,4241.3,124.77,0.71
+la02,10,5,NSGA-II,1376,3914.1,30,1334,3851.1,116.69,0.67
+la03,10,5,NSGA-II,1222,3501.1,30,1170,3423.1,107.82,0.71

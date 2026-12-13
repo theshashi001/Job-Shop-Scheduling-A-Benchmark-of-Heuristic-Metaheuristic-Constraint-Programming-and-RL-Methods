@@ -1,0 +1,14 @@
+instance,n_jobs,n_machines,method,makespan,lower_bound,gap_pct,time_sec
+ft06,6,6,Genetic Algorithm,120,47,155.32,0.476
+ft10,10,10,Genetic Algorithm,2308,655,252.37,0.959
+ft20,20,5,Genetic Algorithm,1950,1119,74.26,0.959
+la01,10,5,Genetic Algorithm,1429,666,114.56,0.502
+la02,10,5,Genetic Algorithm,1434,635,125.83,0.511
+la03,10,5,Genetic Algorithm,1170,588,98.98,0.502
+la04,10,5,Genetic Algorithm,1368,537,154.75,0.51
+la05,10,5,Genetic Algorithm,1354,593,128.33,0.509
+ta01,15,15,Genetic Algorithm,7211,977,638.08,1.978
+ta02,15,15,Genetic Algorithm,6866,942,628.87,1.95
+ta03,15,15,Genetic Algorithm,6965,921,656.24,1.965
+ta04,15,15,Genetic Algorithm,6976,911,665.75,1.96
+ta05,15,15,Genetic Algorithm,6823,940,625.85,1.943
