@@ -173,6 +173,21 @@ audit: CP-SAT on ft06, ft10, la01 and NEH on the same instances reproduced the s
    recompute the Pareto fronts.
 5. Add dynamic baselines (rules, CP-SAT rescheduling) on identical arrival streams.
 
+## What to expect next
+
+These are expectations, not results; each will be judged by gap to the proven optimum or best-known value.
+
+- **Large drop in metaheuristic gaps.** The 110%+ gaps of the genetic algorithm and tabu search come mainly from the
+  job-permutation encoding. With an operation-level, gap-filling decoder I expect them to fall by a wide margin on the
+  small instances; how close they get to CP-SAT is the open question and will be measured, not assumed.
+- **Learning stays behind on small instances.** CP-SAT solves ft06 to la05 in seconds, so I do not expect PPO or a
+  graph-based policy to beat it there. The case for a learned dispatching policy is speed and generalisation to larger
+  and dynamic instances, and it will be tested on exactly that.
+- **A real bi-objective study.** Redefining energy (for example machine speed levels) should produce a genuine Pareto
+  front instead of one point.
+- **A defensible dynamic study.** A dispatching-rule baseline on identical arrival streams will show whether the
+  dynamic PPO agent adds anything.
+
 ## References
 
 - Muth, J. F., Thompson, G. L. (eds.) (1963). *Industrial Scheduling.* Prentice-Hall.
