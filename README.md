@@ -2,7 +2,7 @@
 ### A Benchmark of Heuristic, Metaheuristic, Constraint-Programming, and Learning-Based Methods
 
 <p align="center">
-  **Phase 03 of the Supply Chain Optimization Research Initiative**
+  **Phase 03 of 05, the Supply Chain Optimization Research Initiative**
 </p>
 
 <p align="center">
