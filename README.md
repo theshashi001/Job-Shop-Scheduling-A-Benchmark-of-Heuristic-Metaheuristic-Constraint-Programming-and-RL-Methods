@@ -13,6 +13,18 @@
   <a href="#reproducibility">Reproducibility</a>
 </p>
 
+
+## Part of the Supply Chain Optimization Research Portfolio
+
+This project is one of five interconnected research modules within the **Supply Chain Optimization: Benchmarks and Testbeds for Classical and Learning-Based Methods** initiative.
+
+Explore all five research modules in the central repository:
+
+**[← Back to the Central Supply Chain Optimization Repository](https://github.com/theshashi001/Supply-Chain-Optimization-Benchmarks-and-Testbeds-for-Classical-and-Learning-Based-Methods)**
+
+---
+
+
 ---
 
 ## Abstract
