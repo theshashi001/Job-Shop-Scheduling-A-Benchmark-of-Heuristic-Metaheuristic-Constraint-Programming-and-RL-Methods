@@ -1,5 +1,7 @@
 # Job-Shop Scheduling: A Benchmark of Heuristic, Metaheuristic, Constraint-Programming, and Reinforcement-Learning Methods
 
+> **Part of a larger research initiative:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+
 **Module 02 of 04 · Supply Chain Optimization** · [Overview](../README.md)
 
 ## Abstract
