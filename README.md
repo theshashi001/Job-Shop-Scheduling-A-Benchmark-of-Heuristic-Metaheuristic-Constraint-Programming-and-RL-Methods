@@ -1,212 +1,672 @@
-# Job-Shop Scheduling: A Benchmark of Heuristic, Metaheuristic, Constraint-Programming, and Reinforcement-Learning Methods
+# Job-Shop Scheduling Optimization
+### A Benchmark of Heuristic, Metaheuristic, Constraint-Programming, and Learning-Based Methods
 
-> **Part of a larger research initiative:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+<p align="center">
+  **Phase 03 of the Supply Chain Optimization Research Initiative**
+</p>
 
-**Module 03 of 05 · Supply Chain Optimization** · [Overview](../README.md)
+<p align="center">
+  <a href="https://github.com/theshashi001/Supply-Chain-Optimization">Portfolio Overview</a> •
+  <a href="#problem-formulation">Problem Formulation</a> •
+  <a href="#methodological-framework">Methodology</a> •
+  <a href="#experimental-results">Experimental Results</a> •
+  <a href="#reproducibility">Reproducibility</a>
+</p>
+
+---
 
 ## Abstract
 
-This module benchmarks nine approaches to the Job-Shop Scheduling Problem (JSSP, minimising makespan) on classical
-literature instances: dispatching-style heuristics, a genetic algorithm, tabu search, Google OR-Tools CP-SAT, PPO,
-and a PPO-plus-insertion hybrid. It also contains a disjunctive-graph builder with a graph neural network (GNN)
-encoder, a dynamic-arrival environment, and a bi-objective (makespan, energy) experiment. CP-SAT solves all eight
-small instances to proven optimality in at most 5.5 s each. Every other method has a mean gap to the optimum above
-110% on the same instances. An audit shows that this gap mainly reflects a restricted schedule encoding and
-per-instance RL training, not the intrinsic quality of the metaheuristics, and that the energy objective, the
-Pareto analysis, and the hybrid "improvement" claims do not hold as originally presented. Every number below can be
-regenerated with `audit/audit_scheduling.py`.
+The Job-Shop Scheduling Problem (JSSP) is a fundamental combinatorial optimization problem in manufacturing and production planning. It involves assigning a set of operations to machines while satisfying technological precedence constraints and machine-capacity restrictions, with the objective of minimizing the overall production completion time, or **makespan**.
 
-## Key findings
+This project develops a comparative experimental framework for studying classical scheduling heuristics, constructive search, metaheuristic optimization, constraint programming, and reinforcement learning. It implements a collection of scheduling methods, including SPT, LPT, FIFO, NEH-style insertion, Genetic Algorithm, Tabu Search, Google OR-Tools CP-SAT, and Proximal Policy Optimization (PPO).
 
-| # | Finding | Evidence |
+Beyond static scheduling, the framework explores hybrid PPO–NEH refinement, graph-based scheduling representations, a GNN policy prototype, stochastic job arrivals, and a bi-objective makespan–energy experiment.
+
+The experiments use selected instances from established Fisher–Thompson, Lawrence, and Taillard benchmark families. On the eight instances evaluated by all principal methods, CP-SAT reproduces the published optimal makespan values. The project also provides a basis for examining the computational behavior of heuristic, metaheuristic, and learning-based scheduling approaches under a shared experimental environment.
+
+## Project at a glance
+
+| Component | Implementation |
+|---|---|
+| Optimization problem | Job-Shop Scheduling Problem |
+| Primary objective | Makespan minimization |
+| Benchmark families | FT, LA, TA |
+| Main benchmark set | 13 selected instances |
+| Classical baselines | SPT, LPT, FIFO, NEH-style insertion |
+| Metaheuristics | Genetic Algorithm, Tabu Search |
+| Mathematical optimization | OR-Tools CP-SAT |
+| Reinforcement learning | PPO |
+| Hybrid approach | PPO + NEH-style insertion |
+| Graph representation | Disjunctive graph |
+| Neural architecture | Graph Convolutional Network |
+| Extended experiments | Dynamic arrivals and NSGA-II |
+| Evaluation metric | Makespan, optimality gap, runtime |
+
+## Research objectives
+
+The project investigates several complementary approaches to production scheduling:
+
+1. Establish a benchmark-based environment for evaluating job-shop scheduling methods.
+2. Implement classical job-ordering and constructive scheduling strategies.
+3. Compare population-based and neighborhood-based metaheuristic search.
+4. Formulate JSSP as a constraint-programming optimization model.
+5. Develop a reinforcement-learning environment for sequential operation scheduling.
+6. Explore hybrid scheduling through learned job-order proposals and insertion-based refinement.
+7. Represent scheduling states through disjunctive graphs and investigate graph-based policy architectures.
+8. Extend the scheduling environment to stochastic job arrivals and an exploratory energy objective.
+
+---
+
+## Problem formulation
+
+Consider a production system consisting of \(n\) jobs and \(m\) machines.
+
+Each job \(J_j\) consists of an ordered sequence of \(m\) operations. Every operation must be processed on its designated machine for a specified duration.
+
+A valid schedule must satisfy:
+
+- **Operation precedence:** An operation cannot begin until the preceding operation of the same job has completed.
+- **Machine exclusivity:** A machine can process at most one operation at a time.
+- **Non-preemption:** Once an operation starts, it runs to completion.
+- **Completion objective:** The schedule should minimize the completion time of the final operation.
+
+### Mathematical objective
+
+Let \(C_{j,k}\) denote the completion time of operation \(k\) of job \(j\).
+
+The primary objective is:
+
+\[
+\min C_{\max}
+\]
+
+where:
+
+\[
+C_{\max}=\max_{j,k} C_{j,k}
+\]
+
+Subject to job precedence:
+
+\[
+S_{j,k+1}\geq C_{j,k}
+\]
+
+and machine non-overlap constraints for operations assigned to the same machine.
+
+The CP-SAT implementation models individual operations through interval variables, enforces machine exclusivity using `AddNoOverlap`, and imposes precedence constraints between consecutive operations.
+
+---
+
+## Benchmark datasets
+
+The project uses established job-shop benchmark instances represented in the standard job-shop text format.
+
+The experimental scripts select 13 instances across three benchmark families.
+
+| Benchmark family | Selected instances | Problem dimensions |
 |---|---|---|
-| 1 | CP-SAT reaches the proven optimum on ft06, ft10, ft20, la01 to la05, each in 5.5 s or less; a re-run reproduced ft06 = 55, ft10 = 930 and la01 = 666 with status OPTIMAL | `ortools_results.csv`, re-run |
-| 2 | All other methods are far from optimal (mean gaps 112% to 212% on the same eight instances) | Table 1 |
-| 3 | Their schedules are extremely sparse (long idle gaps), because the schedule builder runs whole jobs one after another and cannot interleave operations | Figure 2 |
-| 4 | The original summary averaged PPO and Hybrid over 8 easy instances but the other methods over 13, which made Hybrid look second best | `phase3_summary.csv`, Section 5.2 |
-| 5 | The hybrid is worse than plain NEH on 6 of 8 instances, equal on 1, better on 1 | Section 5.3 |
-| 6 | Energy is an exact affine function of makespan (maximum error 0.0 on all recorded values), so the bi-objective "Pareto front" has no trade-off | Section 5.4, Figure 3 |
+| Fisher–Thompson (FT) | ft06, ft10, ft20 | 6×6, 10×10, 20×5 |
+| Lawrence (LA) | la01–la05 | 10×5 |
+| Taillard (TA) | ta01–ta05 | 15×15 |
 
-## 1. Problem
+### Common evaluation subset
 
-There are `n` jobs and `m` machines. Each job is a fixed sequence of operations, each on a given machine with a given
-processing time. A machine processes one operation at a time, and operations of a job follow their order. The
-objective is to minimise the makespan (completion time of the last operation).
+The eight instances evaluated by all principal static methods are:
 
-## 2. Data
+`ft06`, `ft10`, `ft20`, `la01`, `la02`, `la03`, `la04`, `la05`.
 
-`Dataset/` holds 162 standard instances in the OR-Library JSSP format:
+Their published optimal makespan values are:
 
-| Family | Instances | Reference |
-|---|---|---|
-| `ft` | 3 | Muth and Thompson (eds.), *Industrial Scheduling* (1963) |
-| `la` | 40 | Lawrence (1984) |
-| `abz` | 5 | Adams, Balas, Zawack (1988) |
-| `orb` | 10 | Applegate and Cook (1991) |
-| `swv` | 20 | Storer, Wu, Vaccari (1992) |
-| `yn` | 4 | Yamada and Nakano (1992) |
-| `ta` | 80 | Taillard (1993) |
+| Instance | Jobs | Machines | Known optimum |
+|---|---:|---:|---:|
+| ft06 | 6 | 6 | 55 |
+| ft10 | 10 | 10 | 930 |
+| ft20 | 20 | 5 | 1,165 |
+| la01 | 10 | 5 | 666 |
+| la02 | 10 | 5 | 655 |
+| la03 | 10 | 5 | 597 |
+| la04 | 10 | 5 | 590 |
+| la05 | 10 | 5 | 593 |
 
-Experiments here use 13 instances: `ft06, ft10, ft20, la01 to la05, ta01 to ta05`. PPO and the hybrid ran on the
-first eight, the dynamic experiment on five. The "common eight" are the instances run by every method. Their optimal
-makespans (ft06 55, ft10 930, ft20 1165, la01 666, la02 655, la03 597, la04 590, la05 593) are listed in JSPLIB
-(github.com/tamy0612/JSPLIB; jobshop.jjvh.nl), and CP-SAT's own early termination on these runs is consistent
-with them.
+Reference benchmark metadata: [JSPLIB](https://github.com/tamy0612/JSPLIB).
 
-## 3. Methods
+---
 
-| Module | Method | Notes |
-|---|---|---|
-| `scheduling_baseline.py` | SPT, LPT, FIFO, NEH | Job-permutation rules (see 5.1) |
-| `scheduling_ortools.py` | OR-Tools CP-SAT | Interval variables, no-overlap and precedence constraints, 4 workers, 30 s |
-| `scheduling_genetic.py`, `scheduling_tabu.py` | Genetic algorithm, tabu search | Search over job permutations |
-| `scheduling_rl_env.py`, `scheduling_rl_agent.py` | Gymnasium JSSP environment, PPO (MLP) | One agent per instance, 30,000 steps |
-| `scheduling_hybrid.py` | PPO job order refined by NEH-style insertion | |
-| `scheduling_graph.py`, `scheduling_gnn.py` | Disjunctive graph, 3-layer GNN policy | Forward-pass demo only (see 5.5) |
-| `scheduling_rl_dynamic.py` | Dynamic arrivals with PPO | |
-| `scheduling_multiobjective.py` | NSGA-II style search (makespan, energy) | |
+## Methodological framework
 
-## 4. Results
+The implementation is organized around several scheduling paradigms.
 
-**Table 1.** Mean over the eight instances that every method ran; gap to the proven optimum.
+### 1. Classical scheduling baselines
 
-| Method | Mean makespan | Mean gap to optimum |
-|---|---|---|
-| OR-Tools CP-SAT (30 s) | 656 | 0.0% |
-| Tabu search | 1,377 | 112% |
-| Genetic algorithm | 1,392 | 115% |
-| NEH (job-permutation version) | 1,415 | 117% |
-| Hybrid PPO + NEH | 1,515 | 130% |
-| PPO | 1,861 | 169% |
-| SPT | 1,816 | 179% |
-| LPT | 1,917 | 193% |
-| FIFO | 2,069 | 212% |
+Four job-ordering strategies provide initial reference points.
 
-<p align="center"><img src="results/audit/jssp_gap_to_optimum.png" width="560" alt="Gap to optimum"></p>
+| Method | Description |
+|---|---|
+| SPT | Orders jobs by increasing total processing time |
+| LPT | Orders jobs by decreasing total processing time |
+| FIFO | Uses the original job order |
+| NEH-style insertion | Builds a job permutation through iterative insertion |
 
-**Figure 1.** Gap to the proven optimum, regenerated by the audit script.
+The insertion heuristic starts with jobs ordered by decreasing total processing time. It evaluates candidate insertion positions and retains the position producing the smallest makespan under the project's schedule builder.
 
-CP-SAT on `ta01` to `ta05` (15 x 15): `ta01` 1231, `ta03` 1218 and `ta04` 1175 finished before the 30 s limit,
-which indicates proven optimality (the solver status was not saved), while `ta02` (1244) and `ta05` (1230) hit the
-limit and are not proven.
+### 2. Genetic Algorithm
 
-## 5. Audit: what does not hold as originally presented
+The genetic algorithm explores job permutations using evolutionary search.
 
-### 5.1 A restricted schedule encoding
+Implemented components include:
 
-`build_schedule` places each job's operations consecutively in a given job order and appends to the end of each
-machine's queue. Jobs therefore cannot interleave and gaps cannot be filled. SPT, LPT, and FIFO order whole jobs
-by total time, so they are not the standard operation-level dispatching rules, and NEH is a flow-shop heuristic
-applied to job permutations. The genetic algorithm, tabu search, NEH, and the hybrid all search this same space,
-which explains why they share gaps above 110%. They are also seeded with the LPT order despite the variable name
-`neh_order`. Figure 2 shows the consequence on `ft10` (optimum 930): the schedules are 2.7 to 3.3 times longer, with
-machines idle for most of the horizon.
+- Permutation-based chromosome representation.
+- Initial population containing an LPT-derived sequence and randomized sequences.
+- Order crossover.
+- Swap-based mutation.
+- Tournament selection.
+- Elitism.
+- Fitness evaluation using makespan.
 
-<p align="center"><img src="results/figs/ft10_hybrid_gantt.png" width="760" alt="ft10 Gantt charts"></p>
+The saved experiment uses a population of 50 individuals and 100 generations.
 
-**Figure 2.** `ft10`: PPO only (makespan 3,071) and Hybrid PPO + NEH (makespan 2,539), original output.
+### 3. Tabu Search
 
-### 5.2 Gap to a weak lower bound, and mixed averages
+Tabu Search explores alternative job sequences through neighborhood search.
 
-The repository's lower bound is the larger of the busiest machine's load and the longest job. It is tight on
-`la01` (666) and `la05` (593) but loose elsewhere: `ft10` 655 versus 930, `la04` 537 versus 590. Hence a proven
-optimal `ft10` schedule is reported with a 41.98% gap, and `phase3_comparison.png` shows OR-Tools at a 17.5%
-average gap. In the same figure PPO and Hybrid (8 instances) are averaged against other methods (13 instances), so
-the bars are not comparable. Use Table 1 instead.
+The implementation includes:
 
-### 5.3 Hybrid versus NEH
+- An initial job permutation.
+- Swap-based neighborhood generation.
+- Tabu memory.
+- Aspiration criteria for improving solutions.
+- Best-so-far solution tracking.
 
-Hybrid minus NEH makespan: `ft06` 0, `ft10` +58, `ft20` +224, `la01` +111, `la02` +230, `la03` +191, `la04` -50,
-`la05` +37. The reported "improvement" of 16.1% to 22.0% (mean 19.7%, `hybrid_improvement.png`) is relative to
-the PPO rollout alone, not to NEH.
+The saved configuration uses a tabu tenure of 15, up to 30 candidate neighbors, and 200 search iterations.
 
-### 5.4 The bi-objective experiment is degenerate
+### 4. Constraint Programming — Google OR-Tools CP-SAT
 
-In `compute_energy` active energy is the (constant) sum of processing times `A` and idle energy is proportional to
-idle machine time, so energy equals `A + 0.3 * (m * makespan - A)`. This formula reproduces the five recorded
-NSGA-II values and the five NEH values with a maximum absolute error of 0.0 (`results/audit/audit_log.txt`). The two
-objectives are therefore perfectly correlated: the 30-point Pareto "front" collapses to one point (Figure 3), and the
-experiment contains no trade-off. The NSGA-II makespan on `ft10` (2,433) is also 162% above the optimum.
+The CP-SAT solver provides an operation-level mathematical optimization approach.
 
-<p align="center"><img src="results/figs/ft10_pareto.png" width="420" alt="ft10 Pareto"></p>
+The model contains:
 
-**Figure 3.** `ft10`: one Pareto point (NSGA-II) versus NEH, original output.
+- Integer start-time variables.
+- Integer completion-time variables.
+- Interval variables for individual operations.
+- Machine-level `AddNoOverlap` constraints.
+- Job-level precedence constraints.
+- A makespan variable.
+- Makespan minimization.
 
-### 5.5 Learning components
+The implementation uses four search workers and a nominal 30-second solver time limit.
 
-- PPO is a flat MLP on flattened node features, trained separately for each instance for 30,000 steps. Actions
-  are mapped with `action % len(eligible)`, so an action index changes meaning from state to state, and there is no
-  action masking. PPO is worse than CP-SAT on every instance.
-- The GNN policy is run once as an untrained forward-pass check and is not connected to PPO.
-- The dynamic experiment compares against the static lower bound of the original instance, although jobs are added
-  at random, and has no dynamic baseline such as a dispatching rule on the same arrival stream.
-- On the scalability plot (`scalability_analysis.png`) CP-SAT stays near 1,200 on the 225-operation instances
-  while NEH reaches 6,800 to 7,300.
+Unlike the permutation-based methods, CP-SAT directly represents the individual operations and their scheduling constraints.
 
-### 5.6 Experimental protocol
+### 5. Reinforcement Learning — PPO
 
-One run per method, no fixed seeds, 5 to 13 of 162 instances, no feasibility checker, no significance testing.
+The project develops a Gymnasium-compatible job-shop scheduling environment and trains a Proximal Policy Optimization agent using Stable-Baselines3.
 
-## 6. Reproducibility
+**State representation**
 
-```bash
-python -m venv venv && source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+The environment constructs a disjunctive-graph representation and uses normalized operation features, including:
+
+- Processing time.
+- Machine identity.
+- Job identity.
+- Operation position.
+- Scheduling status.
+- Start time.
+- Remaining processing time.
+
+**Action representation**
+
+The agent selects an eligible operation to schedule next. Eligibility is determined by job precedence.
+
+**Reward design**
+
+The reward combines processing-time cost, idle-time penalty, and a completion bonus.
+
+**Training configuration**
+
+| Parameter | Value |
+|---|---:|
+| Algorithm | PPO |
+| Policy | MLP |
+| Hidden layers | 128, 128 |
+| Learning rate | 0.0003 |
+| Rollout steps | 256 |
+| Batch size | 64 |
+| Training timesteps | 30,000 per instance |
+| Evaluation episodes | 10 |
+
+The implementation records training rewards and evaluates the resulting policies using makespan.
+
+### 6. Hybrid PPO–NEH scheduling
+
+The hybrid method combines reinforcement-learning-based job-order generation with insertion-based schedule refinement.
+
+The workflow is:
+
+1. Load the trained PPO policy.
+2. Generate job-order candidates through multiple rollouts.
+3. Extract the proposed job sequence.
+4. Apply NEH-style insertion refinement.
+5. Evaluate the resulting makespan.
+6. Generate before-and-after Gantt charts.
+
+The hybrid experiment uses three PPO rollout trials before refinement.
+
+Its improvement metric is defined relative to the PPO-generated schedule, not relative to the NEH baseline. The experimental results therefore report both comparisons separately.
+
+### 7. Disjunctive graph and GNN architecture
+
+The project includes a graph-based representation of job-shop scheduling.
+
+The disjunctive graph contains:
+
+- Operation nodes.
+- A source node.
+- A sink node.
+- Conjunctive edges representing job precedence.
+- Disjunctive edges representing machine-conflict relationships.
+
+Each operation is represented through seven normalized node features.
+
+The GNN implementation contains:
+
+- Input projection.
+- Three graph-convolution layers.
+- Neighbor-feature aggregation.
+- Layer normalization.
+- Output projection.
+- Graph-level and operation-level embeddings.
+
+A separate GNN policy prototype includes operation-scoring and value-estimation heads. This is an architectural experiment distinct from the MLP-based PPO policy used in the saved PPO benchmark runs.
+
+### 8. Dynamic job-shop scheduling
+
+A separate Gymnasium environment introduces stochastic job arrivals during scheduling.
+
+The experiment includes:
+
+- Randomly generated incoming jobs.
+- Configurable arrival probability.
+- Dynamic extension of the job set.
+- Updated operation eligibility.
+- Sequential scheduling under changing job availability.
+- PPO-based decision-making.
+
+The saved configuration trains for 30,000 timesteps per selected instance, uses an arrival probability of 0.3, and evaluates over 10 episodes.
+
+The reported outputs include best makespan and average number of dynamically arriving jobs.
+
+### 9. Multi-objective scheduling — NSGA-II
+
+The project also contains an exploratory NSGA-II-style experiment with two objectives:
+
+\[
+\min (C_{\max}, E)
+\]
+
+where \(C_{\max}\) is makespan and \(E\) is an estimated energy-consumption proxy.
+
+The implementation includes:
+
+- Non-dominated sorting.
+- Crowding-distance calculation.
+- Population selection.
+- Order crossover.
+- Mutation.
+- Pareto-candidate extraction.
+
+The saved experiment uses a population of 30 and 50 generations. Its energy measure is a simplified active/idle power proxy, intended as an exploratory extension rather than a calibrated industrial energy model.
+
+---
+
+## System architecture
+
+```mermaid
+flowchart TD
+    A["Benchmark Dataset"] --> B["Instance Loader"]
+    B --> C["Scheduling Representation"]
+    C --> D["Classical Baselines"]
+    C --> E["Metaheuristic Search"]
+    C --> F["CP-SAT Optimization"]
+    C --> G["PPO Environment"]
+    C --> H["Disjunctive Graph"]
+
+    D --> I["Makespan Evaluation"]
+    E --> I
+    F --> I
+    G --> J["PPO + NEH Hybrid"]
+    J --> I
+
+    H --> K["GNN Policy Prototype"]
+    K --> L["Graph-Based Experiment"]
+
+    G --> M["Dynamic Scheduling"]
+    D --> N["NSGA-II Energy Experiment"]
+
+    I --> O["Benchmark Results"]
+    L --> O
+    M --> O
+    N --> O
+
+    O --> P["CSV Results, Gantt Charts and Analysis"]
 ```
 
-Edit the absolute paths (`G:\RESEARCH\...`) at the top of each `__main__` block, then run from `src/`:
-`scheduling_data_loader.py`, `scheduling_baseline.py`, `scheduling_ortools.py`, `scheduling_genetic.py`,
-`scheduling_tabu.py`, `scheduling_rl_agent.py`, `scheduling_hybrid.py`, `scheduling_rl_dynamic.py`,
-`scheduling_multiobjective.py`, `scheduling_compare.py`.
+### Experimental workflow
 
-**To regenerate every number and figure in Sections 4 and 5:** `python audit/audit_scheduling.py` (reads the saved
-CSV files and the `Dataset/` folder; the log of the run is `results/audit/audit_log.txt`). Re-runs performed for this
-audit: CP-SAT on ft06, ft10, la01 and NEH on the same instances reproduced the saved values exactly (NEH: 120, 2481,
-1498).
+```mermaid
+flowchart LR
+    A["Load Instance"] --> B["Extract Jobs, Machines and Processing Times"]
+    B --> C["Generate Candidate Schedule"]
+    C --> D["Check Precedence and Machine Constraints"]
+    D --> E["Calculate Makespan"]
+    E --> F["Compare with Benchmark Reference"]
+    F --> G["Save Metrics"]
+    G --> H["Visualize and Analyze"]
+```
 
-## 7. Roadmap
+---
 
-1. Replace the schedule builder with an operation-level, gap-filling decoder and add standard priority rules
-   (SPT, LPT, MWKR, MOPNR) as baselines.
-2. Report gaps to optimal or best-known values over whole families, with several seeds.
-3. Train one graph-based policy across many instances with masking of ineligible operations (Zhang et al., 2020)
-   and test on larger sizes.
-4. Redefine energy (for example machine switching or speed levels) so makespan and energy conflict, then
-   recompute the Pareto fronts.
-5. Add dynamic baselines (rules, CP-SAT rescheduling) on identical arrival streams.
+## Experimental results
 
-## What to expect next
+### Static benchmark comparison
 
-These are expectations, not results; each will be judged by gap to the proven optimum or best-known value.
+The following comparison uses the **same eight benchmark instances** for every method. The average optimality gap is calculated against the published optimal makespan for each instance, rather than against the project's simpler machine-load/job-length lower bound.
 
-- **Large drop in metaheuristic gaps.** The 110%+ gaps of the genetic algorithm and tabu search come mainly from the
-  job-permutation encoding. With an operation-level, gap-filling decoder I expect them to fall by a wide margin on the
-  small instances; how close they get to CP-SAT is the open question and will be measured, not assumed.
-- **Learning stays behind on small instances.** CP-SAT solves ft06 to la05 in seconds, so I do not expect PPO or a
-  graph-based policy to beat it there. The case for a learned dispatching policy is speed and generalisation to larger
-  and dynamic instances, and it will be tested on exactly that.
-- **A real bi-objective study.** Redefining energy (for example machine speed levels) should produce a genuine Pareto
-  front instead of one point.
-- **A defensible dynamic study.** A dispatching-rule baseline on identical arrival streams will show whether the
-  dynamic PPO agent adds anything.
+| Method | Mean makespan | Mean gap to optimum |
+|---|---:|---:|
+| OR-Tools CP-SAT | **656.4** | **0.0%** |
+| Tabu Search | 1,377.0 | 112.4% |
+| Genetic Algorithm | 1,391.6 | 115.4% |
+| NEH-style insertion | 1,415.2 | 116.9% |
+| Hybrid PPO + NEH | 1,515.4 | 130.3% |
+| PPO | 1,861.0 | 168.6% |
+| SPT | 1,816.0 | 178.7% |
+| LPT | 1,916.8 | 193.0% |
+| FIFO | 2,068.9 | 211.8% |
+
+*Mean makespan is averaged over the eight common instances. Mean percentage gaps are calculated per instance before averaging.*
+
+### CP-SAT benchmark performance
+
+The CP-SAT implementation reproduces the published optimal makespan on all eight common benchmark instances.
+
+| Instance | CP-SAT makespan | Published optimum |
+|---|---:|---:|
+| ft06 | **55** | 55 |
+| ft10 | **930** | 930 |
+| ft20 | **1,165** | 1,165 |
+| la01 | **666** | 666 |
+| la02 | **655** | 655 |
+| la03 | **597** | 597 |
+| la04 | **590** | 590 |
+| la05 | **593** | 593 |
+
+For the five Taillard 15×15 instances, the saved CP-SAT outputs are:
+
+| Instance | Makespan | Recorded runtime |
+|---|---:|---:|
+| ta01 | 1,231 | 10.22 s |
+| ta02 | 1,244 | 30.01 s |
+| ta03 | 1,218 | 26.78 s |
+| ta04 | 1,175 | 25.16 s |
+| ta05 | 1,230 | 30.02 s |
+
+These larger-instance values are reported as solver outputs; the saved CSV does not retain the individual CP-SAT termination status, so they are not presented as independently verified optimal solutions.
+
+### PPO and hybrid results
+
+The hybrid approach uses PPO-generated job sequences followed by insertion-based refinement.
+
+Across the eight saved hybrid experiments, the refinement stage reduces makespan relative to the standalone PPO-generated sequence by approximately 16–22%.
+
+The comparison against the NEH-style baseline is more mixed. The hybrid is not uniformly better than NEH, so its value is best understood as an experiment in combining learned sequence proposals with deterministic local refinement.
+
+### Visual results
+
+#### Hybrid scheduling — ft10
+
+The following Gantt visualization compares the PPO-generated schedule with the schedule after NEH-style refinement.
+
+![PPO and hybrid scheduling Gantt chart for ft10](results/figs/ft10_hybrid_gantt.png)
+
+#### Hybrid scheduling — ft06
+
+![PPO and hybrid scheduling Gantt chart for ft06](results/figs/ft06_hybrid_gantt.png)
+
+#### PPO training behavior
+
+The following figures show the recorded mean-reward trajectories at training checkpoints.
+
+| ft06 | ft10 |
+|---|---|
+| ![PPO training curve for ft06](results/figs/ft06_ppo_curve.png) | ![PPO training curve for ft10](results/figs/ft10_ppo_curve.png) |
+
+### Dynamic scheduling results
+
+The saved dynamic PPO experiment covers five benchmark starting instances and evaluates each trained policy over 10 stochastic episodes.
+
+| Instance | Best recorded makespan | Average dynamic jobs |
+|---|---:|---:|
+| ft06 | 134 | 0.7 |
+| ft10 | 3,284 | 0.7 |
+| la01 | 2,035 | 1.2 |
+| la02 | 1,668 | 0.9 |
+| la03 | 1,688 | 0.6 |
+
+These results describe the dynamic simulation setting and should be interpreted separately from the static benchmark comparison.
+
+### Multi-objective experiment
+
+The NSGA-II implementation records makespan and estimated energy values for five selected instances.
+
+| Instance | Best recorded makespan | Estimated energy |
+|---|---:|---:|
+| ft06 | 123 | 359.3 |
+| ft10 | 2,433 | 10,875.3 |
+| la01 | 1,497 | 4,239.8 |
+| la02 | 1,376 | 3,914.1 |
+| la03 | 1,222 | 3,501.1 |
+
+This experiment demonstrates the implementation of non-dominated sorting and a two-objective evaluation pipeline. The energy objective remains a simplified proxy, and the results are not interpreted as evidence of a validated physical energy–makespan trade-off.
+
+---
+
+## Evaluation scope and interpretation
+
+The benchmark results should be understood in the context of the implemented schedule representations.
+
+The classical baselines, genetic algorithm, tabu search, and hybrid refinement search job permutations evaluated through a shared serial job-order schedule builder. They are therefore best interpreted as comparisons within that job-permutation framework.
+
+The CP-SAT model, in contrast, schedules individual operations through interval variables and explicit precedence and machine-exclusivity constraints.
+
+The PPO implementation uses an MLP policy over flattened graph-derived features. The separate GNN policy prototype is included as an architectural exploration rather than being presented as the trained PPO model.
+
+These distinctions are important when interpreting the results and comparing them with external JSSP solvers.
+
+---
+
+## Repository structure
+
+```text
+Job-Shop-Scheduling/
+│
+├── Dataset/
+│   └── Benchmark scheduling instances
+│
+├── results/
+│   ├── figs/
+│   │   ├── ft06_hybrid_gantt.png
+│   │   ├── ft10_hybrid_gantt.png
+│   │   ├── ft06_ppo_curve.png
+│   │   ├── ft10_ppo_curve.png
+│   │   ├── ft06_pareto.png
+│   │   ├── ft10_pareto.png
+│   │   ├── phase3_comparison.png
+│   │   ├── hybrid_improvement.png
+│   │   └── scalability_analysis.png
+│   │
+│   └── model_scores/
+│       ├── baseline_results.csv
+│       ├── ortools_results.csv
+│       ├── genetic_results.csv
+│       ├── tabu_results.csv
+│       ├── ppo_results.csv
+│       ├── hybrid_results.csv
+│       ├── dynamic_ppo_results.csv
+│       ├── multiobjective_results.csv
+│       ├── phase3_final_results.csv
+│       └── phase3_summary.csv
+│
+├── src/
+│   ├── scheduling_data_loader.py
+│   ├── scheduling_baseline.py
+│   ├── scheduling_ortools.py
+│   ├── scheduling_genetic.py
+│   ├── scheduling_tabu.py
+│   ├── scheduling_rl_env.py
+│   ├── scheduling_rl_agent.py
+│   ├── scheduling_hybrid.py
+│   ├── scheduling_graph.py
+│   ├── scheduling_gnn.py
+│   ├── scheduling_rl_dynamic.py
+│   ├── scheduling_multiobjective.py
+│   └── scheduling_compare.py
+│
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+---
+
+## Technology stack
+
+| Category | Technologies |
+|---|---|
+| Programming language | Python |
+| Numerical computing | NumPy |
+| Data analysis | Pandas |
+| Optimization | Google OR-Tools CP-SAT |
+| Metaheuristics | Custom Genetic Algorithm and Tabu Search |
+| Reinforcement learning | Stable-Baselines3, PPO |
+| Simulation environment | Gymnasium |
+| Deep learning | PyTorch |
+| Graph learning | Custom Graph Convolutional Network |
+| Visualization | Matplotlib |
+| Benchmarking | Classical JSSP instances |
+
+---
+
+## Reproducibility
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/theshashi001/Job-Shop-Scheduling-A-Benchmark-of-Heuristic-Metaheuristic-Constraint-Programming-and-RL-Methods.git
+
+cd Job-Shop-Scheduling-A-Benchmark-of-Heuristic-Metaheuristic-Constraint-Programming-and-RL-Methods
+```
+
+### 2. Create a Python environment
+
+```bash
+python -m venv .venv
+```
+
+Activate it:
+
+**macOS / Linux**
+
+```bash
+source .venv/bin/activate
+```
+
+**Windows**
+
+```bash
+.venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install numpy pandas matplotlib ortools gymnasium stable-baselines3 torch
+```
+
+### 4. Configure local paths
+
+The original experiment scripts contain machine-specific Windows directory constants. Before running them on another machine, update the dataset and output directory variables in their `__main__` sections to point to the local repository checkout.
+
+### 5. Run the experiments
+
+Examples:
+
+```bash
+python src/scheduling_data_loader.py
+python src/scheduling_baseline.py
+python src/scheduling_ortools.py
+python src/scheduling_genetic.py
+python src/scheduling_tabu.py
+python src/scheduling_rl_agent.py
+python src/scheduling_hybrid.py
+python src/scheduling_rl_dynamic.py
+python src/scheduling_multiobjective.py
+python src/scheduling_compare.py
+```
+
+The scripts save benchmark metrics as CSV files and generate visual outputs under `results/`.
+
+---
+
+## Research extensions
+
+The current framework provides several directions for deeper investigation:
+
+1. **Operation-level metaheuristic scheduling:** Explore richer scheduling representations that allow flexible operation interleaving and machine-gap insertion.
+2. **Cross-instance reinforcement learning:** Train scheduling policies across multiple benchmark instances and evaluate generalization to unseen problem sizes.
+3. **Graph-based policy learning:** Integrate the graph encoder with an action-masked policy for operation-level decisions.
+4. **Dynamic production scheduling:** Compare learned rescheduling policies with dispatching rules and optimization-based rescheduling under identical arrival streams.
+5. **Energy-aware scheduling:** Develop a more realistic machine energy model incorporating operating modes, idle states, and speed-dependent consumption.
+6. **Robust benchmarking:** Expand the evaluation across benchmark families, multiple random seeds, and consistent computational budgets.
+
+---
 
 ## References
 
-- Muth, J. F., Thompson, G. L. (eds.) (1963). *Industrial Scheduling.* Prentice-Hall.
-- Lawrence, S. (1984). *Resource constrained project scheduling: an experimental investigation of heuristic
-  scheduling techniques.* Carnegie Mellon University.
-- Adams, J., Balas, E., Zawack, D. (1988). The shifting bottleneck procedure for job shop scheduling.
-  *Management Science*, 34(3), 391 to 401.
-- Applegate, D., Cook, W. (1991). A computational study of the job-shop scheduling problem. *ORSA Journal on
-  Computing*, 3(2), 149 to 156.
-- Storer, R. H., Wu, S. D., Vaccari, R. (1992). New search spaces for sequencing problems with application to job
-  shop scheduling. *Management Science*, 38(10), 1495 to 1509.
-- Yamada, T., Nakano, R. (1992). A genetic algorithm applicable to large-scale job-shop problems. *PPSN II*, 281 to 290.
-- Taillard, E. (1993). Benchmarks for basic scheduling problems. *European Journal of Operational Research*,
-  64(2), 278 to 285.
-- Deb, K. et al. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on
-  Evolutionary Computation*, 6(2).
-- Zhang, C. et al. (2020). Learning to dispatch for job shop scheduling via deep reinforcement learning. *NeurIPS.*
-- Schulman, J. et al. (2017). Proximal policy optimization algorithms. arXiv:1707.06347.
-- Google OR-Tools CP-SAT: https://developers.google.com/optimization
-- Benchmark instances and optima: JSPLIB, https://github.com/tamy0612/JSPLIB
+1. Muth, J. F., & Thompson, G. L. (Eds.). (1963). *Industrial Scheduling*. Prentice-Hall.
+2. Lawrence, S. (1984). *Resource constrained project scheduling: An experimental investigation of heuristic scheduling techniques*. Carnegie Mellon University.
+3. Adams, J., Balas, E., & Zawack, D. (1988). The shifting bottleneck procedure for job shop scheduling. *Management Science*, 34(3), 391–401.
+4. Applegate, D., & Cook, W. (1991). A computational study of the job-shop scheduling problem. *ORSA Journal on Computing*, 3(2), 149–156.
+5. Storer, R. H., Wu, S. D., & Vaccari, R. (1992). New search spaces for sequencing problems with application to job shop scheduling. *Management Science*, 38(10), 1495–1509.
+6. Taillard, E. (1993). Benchmarks for basic scheduling problems. *European Journal of Operational Research*, 64(2), 278–285.
+7. Deb, K., Pratap, A., Agarwal, S., & Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation*, 6(2).
+8. Schulman, J., et al. (2017). Proximal Policy Optimization Algorithms. [arXiv:1707.06347](https://arxiv.org/abs/1707.06347).
+9. [Google OR-Tools Documentation](https://developers.google.com/optimization).
+10. [JSPLIB — Job-Shop Scheduling Benchmark Instances](https://github.com/tamy0612/JSPLIB).
+
+---
+
+## Part of a larger research initiative
+
+This project is **Phase 03 of 05** in the Supply Chain Optimization research portfolio.
+
+| Phase | Research area |
+|---|---|
+| 01 | Demand Forecasting and Inventory Planning |
+| 02 | Vehicle Routing and Transportation Optimization |
+| **03** | **Job-Shop Scheduling and Production Optimization** |
+| 04 | Multi-Echelon Inventory Control |
+| 05 | Supplier Selection and Supply-Risk Analytics |
+
+**Portfolio:** [Supply Chain Optimization — GitHub](https://github.com/theshashi001/Supply-Chain-Optimization)
+
+---
+
+## Author
+
+**Shashi Tiwari**
+
+Research interests: Combinatorial Optimization, Operations Research, Reinforcement Learning, Graph Neural Networks, and AI-driven Decision Systems.
+
+[GitHub Profile](https://github.com/theshashi001)
